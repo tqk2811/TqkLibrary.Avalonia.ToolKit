@@ -72,6 +72,20 @@ Việc còn treo / nên làm. Mục `[Cao]` xếp đầu. Xử lý xong thì xo�
 - **Vì sao**: nhiều request count trùng tới remote; UI có thể thấy `Count` đổi trước thông báo `CollectionChanged`.
 - **Ngày ghi**: 2026-11-30
 
+### [Vừa] `SaveStorageObservableCollection`: nạp lỗi hoặc thêm phần tử trước khi `PreLoad` xong làm mất dữ liệu đã lưu
+
+- **Vấn đề**: constructor chạy `_ = PreLoad()` không chờ. Nếu người dùng `Add` trước khi `PreLoad` xong thì `Load` gọi `Clear()` xoá mất phần tử vừa thêm. Nếu `GetAsync` ném (JSON hỏng, file bị khoá) thì lỗi chỉ `Debug.WriteLine`, collection rỗng, và lần `Add` đầu tiên sẽ lưu đè file bằng danh sách chỉ có phần tử mới.
+- **Vị trí**: `TqkLibrary.Avalonia.ToolKit/Collections/ObservableCollections/SaveStorageObservableCollection.cs:30`, `:60-72`; `TqkLibrary.Avalonia.ToolKit/Collections/ObservableCollections/SaveObservableCollection.cs:73`.
+- **Vì sao**: mất dữ liệu người dùng âm thầm. Sửa: lộ `Task` nạp ra ngoài (vd `Loaded`) và chặn lưu cho tới khi nạp thành công; nạp lỗi thì không ghi đè file (hoặc sao lưu file cũ).
+- **Ngày ghi**: 2026-11-30
+
+### [Vừa] `DesktopDataStorageService.SetAsync` ghi đè file không nguyên tử và không kiểm `key`
+
+- **Vấn đề**: `new StreamWriter(filePath, false)` cắt file về 0 rồi mới ghi; app crash/tắt máy giữa chừng thì file JSON rỗng hoặc cụt, lần mở sau `GetAsync` trả `default` hoặc ném. `key` được `Path.Combine` thẳng, `key` chứa `..\` hoặc đường dẫn tuyệt đối sẽ ghi ra ngoài `_dir`.
+- **Vị trí**: `TqkLibrary.Avalonia.ToolKit.Desktop/Services/DesktopDataStorageService.cs:40-42`.
+- **Vì sao**: hỏng dữ liệu đã lưu. Sửa: ghi ra file tạm cùng thư mục rồi `File.Replace`/`File.Move(overwrite)`; từ chối `key` có thành phần thư mục (`Path.GetFileName(key) != key`).
+- **Ngày ghi**: 2026-11-30
+
 ### [Thấp] `ImageSourceAttribute` không dispose stream khi nạp SVG
 
 - **Vấn đề**: nhánh SVG `SvgSource.LoadFromStream(stream)` không đóng `stream` (nhánh Bitmap có `finally`).
@@ -91,4 +105,25 @@ Việc còn treo / nên làm. Mục `[Cao]` xếp đầu. Xử lý xong thì xo�
 - **Vấn đề**: biến `isShouldFetch` được tính nhưng không dùng; lỗi fetch trang (task faulted) không được log/quan sát.
 - **Vị trí**: `TqkLibrary.Avalonia.ToolKit/Collections/AsyncCollections/AsyncCollection.cs:252-265`.
 - **Vì sao**: code chết, lỗi remote bị che.
+- **Ngày ghi**: 2026-11-30
+
+### [Thấp] `SaveStorageObservableCollection.Dispose` bỏ mất lần lưu đang chờ debounce
+
+- **Vấn đề**: `Dispose` chỉ `_timer.Dispose()`; nếu `_datas` vừa được đặt và timer chưa chạy thì thay đổi cuối không bao giờ được ghi.
+- **Vị trí**: `TqkLibrary.Avalonia.ToolKit/Collections/ObservableCollections/SaveStorageObservableCollection.cs:32-35`.
+- **Vì sao**: khi sửa debounce thành giá trị hợp lý (mục 0.5 ms ở trên) thì đóng app ngay sau khi sửa sẽ mất dữ liệu. Sửa: trong `Dispose` dừng timer và flush `_datas` còn chờ (hoặc cung cấp `FlushAsync`).
+- **Ngày ghi**: 2026-11-30
+
+### [Thấp] `AsyncCollection.FetchPageAsync` ném `KeyNotFoundException` khi nguồn trả quá `PageSize` phần tử
+
+- **Vấn đề**: vòng `foreach (var data in datas)` tăng `indexInPage` không chặn, `Items` chỉ có khoá `0..PageSize-1`.
+- **Vị trí**: `TqkLibrary.Avalonia.ToolKit/Collections/AsyncCollections/AsyncCollection.cs:312-319`.
+- **Vì sao**: một `IRemoteDataReadonly` cài sai làm page fetch faulted mãi (lỗi bị nuốt). Sửa: `datas.Take(PageSize)` hoặc ném lỗi rõ nghĩa.
+- **Ngày ghi**: 2026-11-30
+
+### [Thấp] `TrueThreadInvokeAsync` bỏ qua `cancellationToken` khi đã ở UI thread
+
+- **Vấn đề**: nhánh `CheckAccess()` gọi thẳng `action`/`func`, không kiểm `cancellationToken`, trong khi nhánh `Dispatcher.InvokeAsync` có hủy.
+- **Vị trí**: `TqkLibrary.Avalonia.ToolKit/TqkLibraryAvaloniaExtensions.cs:32-35`, `:58-61`.
+- **Vì sao**: hành vi hủy khác nhau tuỳ thread gọi. Sửa: `cancellationToken.ThrowIfCancellationRequested()` trước khi invoke.
 - **Ngày ghi**: 2026-11-30
