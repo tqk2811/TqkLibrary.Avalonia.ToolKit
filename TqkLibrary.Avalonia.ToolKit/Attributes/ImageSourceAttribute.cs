@@ -45,22 +45,18 @@ namespace TqkLibrary.Avalonia.ToolKit.Attributes
             Stream stream = path.StartsWith("avares://", StringComparison.OrdinalIgnoreCase)
             ? AssetLoader.Open(new Uri(path))
             : File.OpenRead(path);
-            if ((isSvg is null && path.EndsWith(".svg", StringComparison.OrdinalIgnoreCase)) || isSvg == true)
+            using (stream)
             {
-                return new SvgImage
+                if ((isSvg is null && path.EndsWith(".svg", StringComparison.OrdinalIgnoreCase)) || isSvg == true)
                 {
-                    Source = SvgSource.LoadFromStream(stream),
-                };
-            }
-            else
-            {
-                try
+                    return new SvgImage
+                    {
+                        Source = SvgSource.LoadFromStream(stream),
+                    };
+                }
+                else
                 {
                     return new Bitmap(stream);
-                }
-                finally
-                {
-                    stream.Dispose();
                 }
             }
         }

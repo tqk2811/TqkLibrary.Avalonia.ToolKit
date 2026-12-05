@@ -23,13 +23,6 @@ Việc còn treo / nên làm. Mục `[Cao]` xếp đầu. Xử lý xong thì xo�
 - **Vì sao**: mất dữ liệu người dùng âm thầm. Sửa: lộ `Task` nạp ra ngoài (vd `Loaded`) và chặn lưu cho tới khi nạp thành công; nạp lỗi thì không ghi đè file (hoặc sao lưu file cũ).
 - **Ngày ghi**: 2026-11-30
 
-### [Thấp] `ImageSourceAttribute` không dispose stream khi nạp SVG
-
-- **Vấn đề**: nhánh SVG `SvgSource.LoadFromStream(stream)` không đóng `stream` (nhánh Bitmap có `finally`).
-- **Vị trí**: `TqkLibrary.Avalonia.ToolKit/Attributes/ImageSourceAttribute.cs:45-53`.
-- **Vì sao**: rò handle file (`File.OpenRead`) mỗi lần lấy icon.
-- **Ngày ghi**: 2026-11-30
-
 ### [Thấp] `LimitObservableCollection` ghi file đồng bộ trên UI thread và chỉ cắt khi `Count == Limit`
 
 - **Vấn đề**: mỗi `InsertItem` mở/ghi/đóng file log đồng bộ; điều kiện `this.Count == this.Limit` không cắt khi `Limit` bị giảm xuống dưới `Count` lúc chạy.
