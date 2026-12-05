@@ -2,13 +2,6 @@
 
 Việc còn treo / nên làm. Mục `[Cao]` xếp đầu. Xử lý xong thì xoá mục trong cùng commit với bản sửa.
 
-### [Vừa] `SaveStorageObservableCollection`: debounce 0.5 ms và các lần lưu có thể chạy song song, ghi đè lẫn nhau
-
-- **Vấn đề**: `new System.Timers.Timer(0.5)` là 0.5 **ms**; `_timer_Elapsed` là `async void`, nhiều lần Elapsed có thể cùng chạy `SetAsync` đồng thời (timer được Start lại khi lần trước còn chờ I/O), thứ tự hoàn tất không bảo đảm. Handler đọc lại field `_datas` thay vì biến cục bộ `datas`. `Dispose` không flush lần lưu chờ.
-- **Vị trí**: `TqkLibrary.Avalonia.ToolKit/Collections/ObservableCollections/SaveStorageObservableCollection.cs:26`, `:32-35`, `:44-58`.
-- **Vì sao**: snapshot cũ có thể ghi đè snapshot mới; `DesktopDataStorageService.SetAsync` mở cùng file song song → `IOException` (bị nuốt vào `Debug.WriteLine`).
-- **Ngày ghi**: 2026-11-30
-
 ### [Vừa] `SaveObservableCollection.Load` không chặn sự kiện lưu
 
 - **Vấn đề**: `Load` gọi `Clear()` + `Add()` từng phần tử mà không dùng `GetLockLoader()`, nên `OnCollectionChanged` bắn `OnSave` cho mỗi phần tử (lần đầu với danh sách rỗng).
@@ -63,13 +56,6 @@ Việc còn treo / nên làm. Mục `[Cao]` xếp đầu. Xử lý xong thì xo�
 - **Vấn đề**: biến `isShouldFetch` được tính nhưng không dùng; lỗi fetch trang (task faulted) không được log/quan sát.
 - **Vị trí**: `TqkLibrary.Avalonia.ToolKit/Collections/AsyncCollections/AsyncCollection.cs:252-265`.
 - **Vì sao**: code chết, lỗi remote bị che.
-- **Ngày ghi**: 2026-11-30
-
-### [Thấp] `SaveStorageObservableCollection.Dispose` bỏ mất lần lưu đang chờ debounce
-
-- **Vấn đề**: `Dispose` chỉ `_timer.Dispose()`; nếu `_datas` vừa được đặt và timer chưa chạy thì thay đổi cuối không bao giờ được ghi.
-- **Vị trí**: `TqkLibrary.Avalonia.ToolKit/Collections/ObservableCollections/SaveStorageObservableCollection.cs:32-35`.
-- **Vì sao**: khi sửa debounce thành giá trị hợp lý (mục 0.5 ms ở trên) thì đóng app ngay sau khi sửa sẽ mất dữ liệu. Sửa: trong `Dispose` dừng timer và flush `_datas` còn chờ (hoặc cung cấp `FlushAsync`).
 - **Ngày ghi**: 2026-11-30
 
 ### [Thấp] `AsyncCollection.FetchPageAsync` ném `KeyNotFoundException` khi nguồn trả quá `PageSize` phần tử

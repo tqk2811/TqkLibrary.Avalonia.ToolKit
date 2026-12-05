@@ -14,6 +14,10 @@ namespace TqkLibrary.Avalonia.ToolKit.Collections.ObservableCollections
         readonly Func<TData, TViewModel> _func;
         readonly string _key;
         readonly System.Timers.Timer _timer;
+        readonly SemaphoreSlim _saveLock = new(1, 1);
+        readonly object _pendingLock = new();
+        List<TData>? _pendingDatas = null;
+        bool _isDisposed = false;
         public SaveStorageObservableCollection(
             IDataStorageService dataStorageService,
             Func<TData, TViewModel> func,
@@ -23,7 +27,7 @@ namespace TqkLibrary.Avalonia.ToolKit.Collections.ObservableCollections
             this._dataStorageService = dataStorageService ?? throw new ArgumentNullException(nameof(dataStorageService));
             this._func = func ?? throw new ArgumentNullException(nameof(func));
             this._key = key ?? typeof(List<TData>).GetNameFixed(true);
-            this._timer = new System.Timers.Timer(0.5);
+            this._timer = new System.Timers.Timer(500);//debounce 500 ms
             this._timer.AutoReset = false;
             this._timer.Elapsed += _timer_Elapsed;
             this.OnSave += SaveStorageObservableCollection_OnSave;
@@ -31,29 +35,54 @@ namespace TqkLibrary.Avalonia.ToolKit.Collections.ObservableCollections
         }
         public void Dispose()
         {
+            lock (_pendingLock)
+            {
+                if (_isDisposed) return;
+                _isDisposed = true;
+            }
+            _timer.Stop();
             _timer.Dispose();
+            //flush the change still waiting for debounce (not blocking: Dispose may run on the UI thread / browser)
+            _ = SavePendingAsync();
         }
 
-        List<TData>? _datas = null;
-        private async void SaveStorageObservableCollection_OnSave(UpdateData updateData)
+        private void SaveStorageObservableCollection_OnSave(UpdateData updateData)
         {
-            this._timer.Stop();
-            this._datas = updateData.CurrentDatas.ToList();
-            this._timer.Start();
+            lock (_pendingLock)
+            {
+                if (_isDisposed) return;
+                this._pendingDatas = updateData.CurrentDatas.ToList();
+                this._timer.Stop();
+                this._timer.Start();
+            }
         }
         private async void _timer_Elapsed(object? sender, ElapsedEventArgs e)
         {
-            var datas = _datas;
-            if (datas is not null)
+            await SavePendingAsync();
+        }
+
+        async Task SavePendingAsync()
+        {
+            //serialize saves so an older snapshot can never overwrite a newer one
+            await _saveLock.WaitAsync().ConfigureAwait(false);
+            try
             {
-                try
+                List<TData>? datas;
+                lock (_pendingLock)
                 {
-                    await _dataStorageService.SetAsync(_key, _datas);
+                    datas = _pendingDatas;
+                    _pendingDatas = null;
                 }
-                catch (Exception ex)
-                {
-                    Debug.WriteLine($"Error on save: {ex.GetType().FullName}: {ex.Message}{Environment.NewLine}{ex.StackTrace}");
-                }
+                if (datas is not null)
+                    await _dataStorageService.SetAsync(_key, datas).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Error on save: {ex.GetType().FullName}: {ex.Message}{Environment.NewLine}{ex.StackTrace}");
+            }
+            finally
+            {
+                _saveLock.Release();
             }
         }
 
