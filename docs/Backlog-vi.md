@@ -2,13 +2,6 @@
 
 Việc còn treo / nên làm. Mục `[Cao]` xếp đầu. Xử lý xong thì xoá mục trong cùng commit với bản sửa.
 
-### [Vừa] `DesktopDataStorageService._cache` là static, khoá chỉ theo tên file
-
-- **Vấn đề**: cache dùng chung mọi instance, key là tên file (không gồm `_dir`).
-- **Vị trí**: `TqkLibrary.Avalonia.ToolKit.Desktop/Services/DesktopDataStorageService.cs:33`, `:39`, `:47-50`.
-- **Vì sao**: hai service trỏ hai thư mục khác nhau đọc nhầm dữ liệu của nhau.
-- **Ngày ghi**: 2026-11-30
-
 ### [Vừa] `SaveStorageObservableCollection`: debounce 0.5 ms và các lần lưu có thể chạy song song, ghi đè lẫn nhau
 
 - **Vấn đề**: `new System.Timers.Timer(0.5)` là 0.5 **ms**; `_timer_Elapsed` là `async void`, nhiều lần Elapsed có thể cùng chạy `SetAsync` đồng thời (timer được Start lại khi lần trước còn chờ I/O), thứ tự hoàn tất không bảo đảm. Handler đọc lại field `_datas` thay vì biến cục bộ `datas`. `Dispose` không flush lần lưu chờ.
@@ -49,13 +42,6 @@ Việc còn treo / nên làm. Mục `[Cao]` xếp đầu. Xử lý xong thì xo�
 - **Vấn đề**: constructor chạy `_ = PreLoad()` không chờ. Nếu người dùng `Add` trước khi `PreLoad` xong thì `Load` gọi `Clear()` xoá mất phần tử vừa thêm. Nếu `GetAsync` ném (JSON hỏng, file bị khoá) thì lỗi chỉ `Debug.WriteLine`, collection rỗng, và lần `Add` đầu tiên sẽ lưu đè file bằng danh sách chỉ có phần tử mới.
 - **Vị trí**: `TqkLibrary.Avalonia.ToolKit/Collections/ObservableCollections/SaveStorageObservableCollection.cs:30`, `:60-72`; `TqkLibrary.Avalonia.ToolKit/Collections/ObservableCollections/SaveObservableCollection.cs:73`.
 - **Vì sao**: mất dữ liệu người dùng âm thầm. Sửa: lộ `Task` nạp ra ngoài (vd `Loaded`) và chặn lưu cho tới khi nạp thành công; nạp lỗi thì không ghi đè file (hoặc sao lưu file cũ).
-- **Ngày ghi**: 2026-11-30
-
-### [Vừa] `DesktopDataStorageService.SetAsync` ghi đè file không nguyên tử và không kiểm `key`
-
-- **Vấn đề**: `new StreamWriter(filePath, false)` cắt file về 0 rồi mới ghi; app crash/tắt máy giữa chừng thì file JSON rỗng hoặc cụt, lần mở sau `GetAsync` trả `default` hoặc ném. `key` được `Path.Combine` thẳng, `key` chứa `..\` hoặc đường dẫn tuyệt đối sẽ ghi ra ngoài `_dir`.
-- **Vị trí**: `TqkLibrary.Avalonia.ToolKit.Desktop/Services/DesktopDataStorageService.cs:40-42`.
-- **Vì sao**: hỏng dữ liệu đã lưu. Sửa: ghi ra file tạm cùng thư mục rồi `File.Replace`/`File.Move(overwrite)`; từ chối `key` có thành phần thư mục (`Path.GetFileName(key) != key`).
 - **Ngày ghi**: 2026-11-30
 
 ### [Thấp] `ImageSourceAttribute` không dispose stream khi nạp SVG
