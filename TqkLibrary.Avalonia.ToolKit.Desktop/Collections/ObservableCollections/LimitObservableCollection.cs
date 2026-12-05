@@ -57,7 +57,8 @@ namespace TqkLibrary.Avalonia.ToolKit.Desktop.Collections.ObservableCollections
         /// <inheritdoc/>
         protected override void InsertItem(int index, T item)
         {
-            if (this.Count == this.Limit)
+            //trim also when Limit was lowered below Count at runtime
+            while (this.Count > 0 && this.Count >= this.Limit)
                 base.RemoveItem(this.IsInsertTop ? this.Count - 1 : 0);
             if (this.LogPath != null && this.IsExportToFile)
                 AppendFile(item);

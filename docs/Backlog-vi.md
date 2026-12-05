@@ -23,9 +23,9 @@ Việc còn treo / nên làm. Mục `[Cao]` xếp đầu. Xử lý xong thì xo�
 - **Vì sao**: mất dữ liệu người dùng âm thầm. Sửa: lộ `Task` nạp ra ngoài (vd `Loaded`) và chặn lưu cho tới khi nạp thành công; nạp lỗi thì không ghi đè file (hoặc sao lưu file cũ).
 - **Ngày ghi**: 2026-11-30
 
-### [Thấp] `LimitObservableCollection` ghi file đồng bộ trên UI thread và chỉ cắt khi `Count == Limit`
+### [Thấp] `LimitObservableCollection` ghi file đồng bộ trên UI thread
 
-- **Vấn đề**: mỗi `InsertItem` mở/ghi/đóng file log đồng bộ; điều kiện `this.Count == this.Limit` không cắt khi `Limit` bị giảm xuống dưới `Count` lúc chạy.
-- **Vị trí**: `TqkLibrary.Avalonia.ToolKit.Desktop/Collections/ObservableCollections/LimitObservableCollection.cs:60-61`, `:89`.
-- **Vì sao**: giật UI khi log dày; danh sách vượt giới hạn.
+- **Vấn đề**: mỗi `InsertItem` mở/ghi/đóng file log đồng bộ (phần cắt khi `Limit` giảm đã sửa 2026-12-06).
+- **Vị trí**: `TqkLibrary.Avalonia.ToolKit.Desktop/Collections/ObservableCollections/LimitObservableCollection.cs` (`AppendFile`).
+- **Vì sao**: giật UI khi log dày. Cần quyết cách làm (hàng đợi ghi nền + flush khi dispose) vì đổi thứ tự/đảm bảo ghi.
 - **Ngày ghi**: 2026-11-30
