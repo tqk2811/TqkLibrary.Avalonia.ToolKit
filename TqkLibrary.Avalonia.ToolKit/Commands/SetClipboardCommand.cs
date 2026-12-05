@@ -28,9 +28,9 @@ namespace TqkLibrary.Avalonia.ToolKit.Commands
             try
             {
                 var Permission = await _clipboardService.HasPermissionAsync();
-                if (Permission.Read != true)
+                if (Permission.Write != true)
                     Permission = await _clipboardService.RequestPermissionAsync(new() { Write = true });
-                if (Permission.Read == true)
+                if (Permission.Write == true)
                 {
                     await _clipboardService.SetTextAsync(text!);
                 }

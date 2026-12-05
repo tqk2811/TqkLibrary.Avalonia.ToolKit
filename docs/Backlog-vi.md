@@ -2,13 +2,6 @@
 
 Việc còn treo / nên làm. Mục `[Cao]` xếp đầu. Xử lý xong thì xoá mục trong cùng commit với bản sửa.
 
-### [Vừa] `SetClipboardCommand` kiểm quyền Read cho thao tác ghi
-
-- **Vấn đề**: xin quyền `Write = true` nhưng điều kiện gọi `SetTextAsync` lại là `Permission.Read == true`.
-- **Vị trí**: `TqkLibrary.Avalonia.ToolKit/Commands/SetClipboardCommand.cs:30-36`.
-- **Vì sao**: môi trường chỉ cấp quyền ghi (trình duyệt) không bao giờ copy được.
-- **Ngày ghi**: 2026-11-30
-
 ### [Vừa] `BrowserClipboardService.RequestPermissionAsync` gán kết quả quyền đọc vào biến quyền ghi
 
 - **Vấn đề**: `isCanWrite = await requestReadPermissions();`; `isCanRead` không bao giờ được gán nên `Read` luôn `false`.
