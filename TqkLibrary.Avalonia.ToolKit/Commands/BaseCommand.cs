@@ -85,7 +85,21 @@ namespace TqkLibrary.Avalonia.ToolKit.Commands
 
         public virtual IDisposable LockButton() => new ButtonDisposable(this);
 
-        protected bool IsLocked { get; private set; } = false;
+        readonly object _lockSync = new();
+        object? _lockOwner = null;
+        bool _isLocked = false;
+        protected bool IsLocked
+        {
+            get { lock (_lockSync) return _isLocked; }
+            private set
+            {
+                lock (_lockSync)
+                {
+                    _isLocked = value;
+                    if (!value) _lockOwner = null;
+                }
+            }
+        }
         private class ButtonDisposable : IDisposable
         {
             readonly BaseCommand _baseCommand;
@@ -110,7 +124,7 @@ namespace TqkLibrary.Avalonia.ToolKit.Commands
                 if (Interlocked.Exchange(ref _isReleased, 1) != 0) return;
                 try
                 {
-                    _ForceRelease();
+                    _ForceRelease(true);
                 }
                 catch
                 {
@@ -124,15 +138,27 @@ namespace TqkLibrary.Avalonia.ToolKit.Commands
             }
             void _ForceLock()
             {
-                if (this._baseCommand.IsLocked) throw new InvalidOperationException($"This button was locked");
-                this._baseCommand.IsLocked = true;
+                lock (_baseCommand._lockSync)
+                {
+                    if (_baseCommand._isLocked) throw new InvalidOperationException($"This button was locked");
+                    _baseCommand._isLocked = true;
+                    _baseCommand._lockOwner = this;
+                }
                 this._baseCommand.FireCanExecuteChanged();
             }
-            void _ForceRelease()
+            void _ForceRelease(bool fromFinalizer = false)
             {
-                if (!this._baseCommand.IsLocked) throw new InvalidOperationException($"This button was unlocked");
-                this._baseCommand.IsLocked = false;
-                this._baseCommand.FireCanExecuteChanged();
+                lock (_baseCommand._lockSync)
+                {
+                    //only the current owner may unlock: a stale disposable must not release a newer lock
+                    if (!ReferenceEquals(_baseCommand._lockOwner, this)) return;
+                    _baseCommand._isLocked = false;
+                    _baseCommand._lockOwner = null;
+                }
+                if (fromFinalizer)
+                    this._baseCommand._dispatcher.Post(() => this._baseCommand.CanExecuteChanged?.Invoke(null, EventArgs.Empty));
+                else
+                    this._baseCommand.FireCanExecuteChanged();
             }
         }
     }
