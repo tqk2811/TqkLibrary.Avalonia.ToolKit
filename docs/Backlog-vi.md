@@ -2,13 +2,6 @@
 
 Việc còn treo / nên làm. Mục `[Cao]` xếp đầu. Xử lý xong thì xoá mục trong cùng commit với bản sửa.
 
-### [Vừa] `BrowserClipboardService.RequestPermissionAsync` gán kết quả quyền đọc vào biến quyền ghi
-
-- **Vấn đề**: `isCanWrite = await requestReadPermissions();`; `isCanRead` không bao giờ được gán nên `Read` luôn `false`.
-- **Vị trí**: `TqkLibrary.Avalonia.ToolKit.Browser/Services/BrowserClipboardService.cs:40-43`.
-- **Vì sao**: kết quả xin quyền sai; kết hợp lỗi `SetClipboardCommand` ở trên.
-- **Ngày ghi**: 2026-11-30
-
 ### [Vừa] `DesktopDataStorageService._cache` là static, khoá chỉ theo tên file
 
 - **Vấn đề**: cache dùng chung mọi instance, key là tên file (không gồm `_dir`).

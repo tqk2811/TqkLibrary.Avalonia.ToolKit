@@ -39,7 +39,7 @@ namespace TqkLibrary.Avalonia.ToolKit.Browser.Services
             bool isCanWrite = false;
             if (request.Value.Read == true)
             {
-                isCanWrite = await BrowserClipboardServiceHelper.requestReadPermissions();
+                isCanRead = await BrowserClipboardServiceHelper.requestReadPermissions();
             }
             if (request.Value.Write == true)
             {
