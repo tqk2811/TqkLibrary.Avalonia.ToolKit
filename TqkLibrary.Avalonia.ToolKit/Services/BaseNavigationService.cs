@@ -80,7 +80,7 @@ namespace TqkLibrary.Avalonia.ToolKit.Services
             {
                 this.OnPropertyChanging(nameof(CurrentView));
                 TBaseViewModel viewModel = _next.Last();
-                _next.RemoveAt(_back.Count - 1);
+                _next.RemoveAt(_next.Count - 1);
                 _back.Add(CurrentView!);
                 _currentView = viewModel;
                 this.OnPropertyChanged(nameof(CurrentView));

@@ -2,13 +2,6 @@
 
 Việc còn treo / nên làm. Mục `[Cao]` xếp đầu. Xử lý xong thì xoá mục trong cùng commit với bản sửa.
 
-### [Vừa] `BaseNavigationService.Next()` xoá theo `_back.Count` thay vì `_next.Count`
-
-- **Vấn đề**: `_next.RemoveAt(_back.Count - 1)` sau khi lấy `_next.Last()`.
-- **Vị trí**: `TqkLibrary.Avalonia.ToolKit/Services/BaseNavigationService.cs:83`.
-- **Vì sao**: xoá nhầm phần tử hoặc ném `ArgumentOutOfRangeException` (vd `_back` rỗng → `RemoveAt(-1)`); lịch sử Back/Next hỏng.
-- **Ngày ghi**: 2026-11-30
-
 ### [Vừa] `MenuViewModelBase`: gỡ menu con luôn ném `NotImplementedException`
 
 - **Vấn đề**: `Childs_OnItemRemoved` đặt `Parent = null` rồi luôn `throw new NotImplementedException()`.
