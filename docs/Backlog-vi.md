@@ -2,11 +2,11 @@
 
 Việc còn treo / nên làm. Mục `[Cao]` xếp đầu. Xử lý xong thì xoá mục trong cùng commit với bản sửa.
 
-### [Vừa] `BaseCommand.Execute` là `async void`, exception làm crash app; finalizer `ButtonDisposable` có thể ném
+### [Vừa] `BaseCommand.Execute` là `async void`, exception làm crash app (cần quyết)
 
-- **Vấn đề**: lỗi trong `Func<Task>` lan ra `async void` → unhandled trên UI thread. `~ButtonDisposable()` gọi `_ForceRelease()` có thể `throw InvalidOperationException` trên finalizer thread (vd ctor ném vì đã khoá, finalizer của object dở dang lại mở khoá của người giữ trước).
-- **Vị trí**: `TqkLibrary.Avalonia.ToolKit/Commands/BaseCommand.cs:64-76`, `:97-117`, `:151-163`.
-- **Vì sao**: exception trên finalizer thread kết thúc process.
+- **Vấn đề**: lỗi trong `Func<Task>` lan ra `async void` → unhandled trên UI thread. Gọi `Execute` khi lệnh đang khoá (`LockButton` ném `InvalidOperationException`) cũng crash như vậy. Phần finalizer `ButtonDisposable` đã sửa (2026-12-06).
+- **Vị trí**: `TqkLibrary.Avalonia.ToolKit/Commands/BaseCommand.cs` (`Execute` của `BaseCommand` và `BaseCommand<TParam>`).
+- **Vì sao**: cần quyết hướng xử lý: thêm sự kiện/handler lỗi công khai (vd `static event Action<Exception>? UnhandledException`) hay giữ nguyên để lỗi nổi lên `Dispatcher.UnhandledException`; `Execute` khi đang khoá nên bỏ qua im lặng.
 - **Ngày ghi**: 2026-11-30
 
 ### [Vừa] `EnumBooleanConverter` giữ trạng thái trong instance converter

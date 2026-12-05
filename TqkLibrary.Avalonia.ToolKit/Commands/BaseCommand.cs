@@ -89,19 +89,38 @@ namespace TqkLibrary.Avalonia.ToolKit.Commands
         private class ButtonDisposable : IDisposable
         {
             readonly BaseCommand _baseCommand;
+            int _isReleased = 0;
             public ButtonDisposable(BaseCommand baseCommand)
             {
                 this._baseCommand = baseCommand ?? throw new ArgumentNullException(nameof(baseCommand));
-                _ForceLock();
+                try
+                {
+                    _ForceLock();
+                }
+                catch
+                {
+                    //we never acquired the lock: the finalizer must not release the current owner's lock
+                    GC.SuppressFinalize(this);
+                    throw;
+                }
             }
             ~ButtonDisposable()
             {
-                _ForceRelease();
+                //never throw on the finalizer thread (it would terminate the process)
+                if (Interlocked.Exchange(ref _isReleased, 1) != 0) return;
+                try
+                {
+                    _ForceRelease();
+                }
+                catch
+                {
+                }
             }
             public void Dispose()
             {
-                _ForceRelease();
+                if (Interlocked.Exchange(ref _isReleased, 1) != 0) return;
                 GC.SuppressFinalize(this);
+                _ForceRelease();
             }
             void _ForceLock()
             {
