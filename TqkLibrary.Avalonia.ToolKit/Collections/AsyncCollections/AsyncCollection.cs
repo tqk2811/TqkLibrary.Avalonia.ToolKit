@@ -252,11 +252,6 @@ namespace TqkLibrary.Avalonia.ToolKit.Collections.AsyncCollections
             if (!_pages.ContainsKey(pageIndex))
                 _pages[pageIndex] = new PageData(PageSize);
 
-            bool isShouldFetch = _pages[pageIndex].TaskFetchPage is null;//was not fetch
-            if (!isShouldFetch && (_pages[pageIndex].TaskFetchPage!.IsCanceled || _pages[pageIndex].TaskFetchPage!.IsFaulted))//fetch error
-                isShouldFetch = true;
-
-
             if (_pages[pageIndex].TaskFetchPage is null ||
                 _pages[pageIndex].TaskFetchPage!.IsCompleted &&
                     ((DateTime.Now - _pages[pageIndex].TouchTime).TotalMilliseconds > PageTimeout || _pages[pageIndex].Items.All(x => x.Value.ViewModel is null))
@@ -264,7 +259,14 @@ namespace TqkLibrary.Avalonia.ToolKit.Collections.AsyncCollections
                 )
             {
                 //make new fetch
-                _pages[pageIndex].TaskFetchPage = Task.Run<Task>(() => FetchPageAsync(pageIndex)).Unwrap();
+                Task task = Task.Run<Task>(() => FetchPageAsync(pageIndex)).Unwrap();
+                _pages[pageIndex].TaskFetchPage = task;
+                //observe and log fetch errors instead of hiding them
+                _ = task.ContinueWith(
+                    t => Debug.WriteLine($"Fetch page {pageIndex} failed: {t.Exception?.GetBaseException()}"),
+                    CancellationToken.None,
+                    TaskContinuationOptions.OnlyOnFaulted,
+                    TaskScheduler.Default);
             }
         }
         protected virtual void CleanUpPages()
@@ -316,7 +318,8 @@ namespace TqkLibrary.Avalonia.ToolKit.Collections.AsyncCollections
             {
                 int indexInPage = 0;
                 _pages[pageIndex].TouchTime = DateTime.Now;
-                foreach (var data in datas)
+                //guard against a source returning more than PageSize items (Items only has keys 0..PageSize-1)
+                foreach (var data in datas.Take(PageSize))
                 {
                     TViewModel newItem = _func(data);
                     TViewModel? oldItem = _pages[pageIndex].Items[indexInPage].ViewModel;

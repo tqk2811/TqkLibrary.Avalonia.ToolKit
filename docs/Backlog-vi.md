@@ -37,20 +37,6 @@ Việc còn treo / nên làm. Mục `[Cao]` xếp đầu. Xử lý xong thì xo�
 - **Vì sao**: giật UI khi log dày; danh sách vượt giới hạn.
 - **Ngày ghi**: 2026-11-30
 
-### [Thấp] Dọn `AsyncCollection.RequestPage`
-
-- **Vấn đề**: biến `isShouldFetch` được tính nhưng không dùng; lỗi fetch trang (task faulted) không được log/quan sát.
-- **Vị trí**: `TqkLibrary.Avalonia.ToolKit/Collections/AsyncCollections/AsyncCollection.cs:252-265`.
-- **Vì sao**: code chết, lỗi remote bị che.
-- **Ngày ghi**: 2026-11-30
-
-### [Thấp] `AsyncCollection.FetchPageAsync` ném `KeyNotFoundException` khi nguồn trả quá `PageSize` phần tử
-
-- **Vấn đề**: vòng `foreach (var data in datas)` tăng `indexInPage` không chặn, `Items` chỉ có khoá `0..PageSize-1`.
-- **Vị trí**: `TqkLibrary.Avalonia.ToolKit/Collections/AsyncCollections/AsyncCollection.cs:312-319`.
-- **Vì sao**: một `IRemoteDataReadonly` cài sai làm page fetch faulted mãi (lỗi bị nuốt). Sửa: `datas.Take(PageSize)` hoặc ném lỗi rõ nghĩa.
-- **Ngày ghi**: 2026-11-30
-
 ### [Thấp] `TrueThreadInvokeAsync` bỏ qua `cancellationToken` khi đã ở UI thread
 
 - **Vấn đề**: nhánh `CheckAccess()` gọi thẳng `action`/`func`, không kiểm `cancellationToken`, trong khi nhánh `Dispatcher.InvokeAsync` có hủy.
