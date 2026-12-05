@@ -2,13 +2,6 @@
 
 Việc còn treo / nên làm. Mục `[Cao]` xếp đầu. Xử lý xong thì xoá mục trong cùng commit với bản sửa.
 
-### [Vừa] `SaveObservableCollection.Load` không chặn sự kiện lưu
-
-- **Vấn đề**: `Load` gọi `Clear()` + `Add()` từng phần tử mà không dùng `GetLockLoader()`, nên `OnCollectionChanged` bắn `OnSave` cho mỗi phần tử (lần đầu với danh sách rỗng).
-- **Vị trí**: `TqkLibrary.Avalonia.ToolKit/Collections/ObservableCollections/SaveObservableCollection.cs:65-78`, `:170-185`.
-- **Vì sao**: N lần lưu khi nạp; với `SaveStorageObservableCollection` có thể lưu danh sách rỗng/dở dang ngay lúc nạp từ storage.
-- **Ngày ghi**: 2026-11-30
-
 ### [Vừa] `BaseCommand.Execute` là `async void`, exception làm crash app; finalizer `ButtonDisposable` có thể ném
 
 - **Vấn đề**: lỗi trong `Func<Task>` lan ra `async void` → unhandled trên UI thread. `~ButtonDisposable()` gọi `_ForceRelease()` có thể `throw InvalidOperationException` trên finalizer thread (vd ctor ném vì đã khoá, finalizer của object dở dang lại mở khoá của người giữ trước).
