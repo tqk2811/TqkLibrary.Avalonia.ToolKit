@@ -33,6 +33,11 @@ namespace TqkLibrary.Avalonia.ToolKit.Collections.ObservableCollections
             this.OnSave += SaveStorageObservableCollection_OnSave;
             _ = PreLoad();
         }
+        /// <summary>
+        /// Stops the debounce timer and flushes the last pending change to storage.
+        /// The flush is fire-and-forget (not awaited): if the application exits immediately after
+        /// Dispose, the final change may be lost.
+        /// </summary>
         public void Dispose()
         {
             lock (_pendingLock)
