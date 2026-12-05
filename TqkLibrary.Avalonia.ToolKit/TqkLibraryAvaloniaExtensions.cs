@@ -31,6 +31,7 @@ namespace TqkLibrary.Avalonia.ToolKit
             if (action is null) throw new ArgumentNullException(nameof(action));
             if (dispatcher.CheckAccess())
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 action.Invoke();
             }
             else
@@ -57,6 +58,7 @@ namespace TqkLibrary.Avalonia.ToolKit
             if (func is null) throw new ArgumentNullException(nameof(func));
             if (dispatcher.CheckAccess())
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 return func.Invoke();
             }
             else
