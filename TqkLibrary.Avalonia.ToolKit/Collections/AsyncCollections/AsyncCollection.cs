@@ -164,7 +164,15 @@ namespace TqkLibrary.Avalonia.ToolKit.Collections.AsyncCollections
                 {
                     //only one count request in flight; UI reads Count many times while binding
                     if (_taskFetchCount is null || _taskFetchCount.IsCompleted)
-                        _taskFetchCount = Task.Run(() => FetchCountAsync(false));
+                    {
+                        Task taskFetchCount = Task.Run(() => FetchCountAsync(false));
+                        _ = taskFetchCount.ContinueWith(
+                            t => Debug.WriteLine($"Fetch count failed: {t.Exception?.GetBaseException()}"),
+                            CancellationToken.None,
+                            TaskContinuationOptions.OnlyOnFaulted,
+                            TaskScheduler.Default);
+                        _taskFetchCount = taskFetchCount;
+                    }
                     return 0;
                 }
                 return _count;
