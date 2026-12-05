@@ -2,13 +2,6 @@
 
 Việc còn treo / nên làm. Mục `[Cao]` xếp đầu. Xử lý xong thì xoá mục trong cùng commit với bản sửa.
 
-### [Vừa] `MenuViewModelBase`: gỡ menu con luôn ném `NotImplementedException`
-
-- **Vấn đề**: `Childs_OnItemRemoved` đặt `Parent = null` rồi luôn `throw new NotImplementedException()`.
-- **Vị trí**: `TqkLibrary.Avalonia.ToolKit/ViewModels/MenuViewModelBase.cs:40-50`.
-- **Vì sao**: mọi `Childs.Remove/Clear` làm crash (handler chạy trong `OnCollectionChanged`).
-- **Ngày ghi**: 2026-11-30
-
 ### [Vừa] `SetClipboardCommand` kiểm quyền Read cho thao tác ghi
 
 - **Vấn đề**: xin quyền `Write = true` nhưng điều kiện gọi `SetTextAsync` lại là `Permission.Read == true`.

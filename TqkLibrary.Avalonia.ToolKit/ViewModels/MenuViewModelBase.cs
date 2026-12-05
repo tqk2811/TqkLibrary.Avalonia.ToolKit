@@ -46,7 +46,6 @@ namespace TqkLibrary.Avalonia.ToolKit.ViewModels
 
                 item.Parent = null;
             }
-            throw new NotImplementedException();
         }
     }
     public class MenuViewModelBase<TEnum> : MenuViewModelBase where TEnum : Enum
