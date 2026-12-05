@@ -70,18 +70,19 @@ namespace TqkLibrary.Avalonia.ToolKit.Collections.ObservableCollections
                     break;
 
                 case NotifyCollectionChangedAction.Replace:
-                    if (e.NewItems is not null && OnItemAdded is not null)
-                    {
-                        foreach (var item in e.NewItems.OfType<T>())
-                        {
-                            OnItemAdded?.Invoke(item);
-                        }
-                    }
+                    //removed first so replacing an item by itself (or a re-parented one) stays consistent
                     if (e.OldItems is not null && OnItemRemoved is not null)
                     {
                         foreach (var item in e.OldItems.OfType<T>())
                         {
                             OnItemRemoved?.Invoke(item);
+                        }
+                    }
+                    if (e.NewItems is not null && OnItemAdded is not null)
+                    {
+                        foreach (var item in e.NewItems.OfType<T>())
+                        {
+                            OnItemAdded?.Invoke(item);
                         }
                     }
                     break;
