@@ -16,13 +16,6 @@ Việc còn treo / nên làm. Mục `[Cao]` xếp đầu. Xử lý xong thì xo�
 - **Vì sao**: converter thường khai báo một lần làm resource và dùng cho nhiều binding → `ConvertBack` của binding này dùng giá trị của binding khác, ghi sai flag.
 - **Ngày ghi**: 2026-11-30
 
-### [Vừa] `AsyncCollection.Count` bắn `FetchCountAsync` mới mỗi lần đọc khi chưa có count
-
-- **Vấn đề**: khi `_count == -1`, mỗi lần đọc `Count` gọi `Task.Run(FetchCountAsync)`; UI đọc `Count` rất nhiều lần lúc binding. `_count` được ghi từ thread pool, ngoài dispatcher, trước khi `Reset` được bắn.
-- **Vị trí**: `TqkLibrary.Avalonia.ToolKit/Collections/AsyncCollections/AsyncCollection.cs:157-169`, `:291-300`.
-- **Vì sao**: nhiều request count trùng tới remote; UI có thể thấy `Count` đổi trước thông báo `CollectionChanged`.
-- **Ngày ghi**: 2026-11-30
-
 ### [Vừa] `SaveStorageObservableCollection`: nạp lỗi hoặc thêm phần tử trước khi `PreLoad` xong làm mất dữ liệu đã lưu
 
 - **Vấn đề**: constructor chạy `_ = PreLoad()` không chờ. Nếu người dùng `Add` trước khi `PreLoad` xong thì `Load` gọi `Clear()` xoá mất phần tử vừa thêm. Nếu `GetAsync` ném (JSON hỏng, file bị khoá) thì lỗi chỉ `Debug.WriteLine`, collection rỗng, và lần `Add` đầu tiên sẽ lưu đè file bằng danh sách chỉ có phần tử mới.

@@ -155,13 +155,16 @@ namespace TqkLibrary.Avalonia.ToolKit.Collections.AsyncCollections
 
 
         int _count = -1;
+        Task? _taskFetchCount;
         public int Count
         {
             get
             {
                 if (_count == -1)
                 {
-                    Task.Run(() => FetchCountAsync(false));
+                    //only one count request in flight; UI reads Count many times while binding
+                    if (_taskFetchCount is null || _taskFetchCount.IsCompleted)
+                        _taskFetchCount = Task.Run(() => FetchCountAsync(false));
                     return 0;
                 }
                 return _count;
@@ -292,11 +295,15 @@ namespace TqkLibrary.Avalonia.ToolKit.Collections.AsyncCollections
         {
             using CancellationTokenSource timeout = new(FetchTimeout);
             int count = await _asyncData.CountAsync(timeout.Token);
-            if (count != _count || force)
+            //update _count on the UI thread together with the Reset notification
+            await Dispatcher.TrueThreadInvokeAsync(() =>
             {
-                _count = count;
-                _ = Dispatcher.InvokeAsync(FireCollectionReset);
-            }
+                if (count != _count || force)
+                {
+                    _count = count;
+                    FireCollectionReset();
+                }
+            });
         }
         protected virtual async Task FetchPageAsync(int pageIndex)
         {
